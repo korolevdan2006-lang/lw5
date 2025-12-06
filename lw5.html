@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React Практикум: 3 задания</title>
+    <style>
+      :root { --bg:#0b1020; --card:#111831; --text:#e9ecf1; --muted:#98a2b3; --accent:#3b82f6; --ok:#22c55e; --danger:#ef4444; }
+      *{box-sizing:border-box}
+      body{margin:0; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; background:var(--bg); color:var(--text)}
+      .container{max-width:1100px; margin:40px auto; padding:0 20px}
+      .title{font-size:28px; font-weight:800; letter-spacing:.3px; margin-bottom:18px}
+      .grid{display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))}
+      .card{background:var(--card); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:20px; box-shadow:0 8px 24px rgba(0,0,0,.25)}
+      .card h2{margin:0 0 10px; font-size:20px}
+      .row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+      .btn{appearance:none; border:1px solid rgba(255,255,255,.12); background:#1b2342; color:var(--text); padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600}
+      .btn:disabled{opacity:.5; cursor:not-allowed}
+      .btn.primary{background:var(--accent); border-color:transparent}
+      .btn.danger{background:#2a2135; border-color:#3b2a44; color:#ffd7e1}
+      input, select{background:#0f1530; border:1px solid rgba(255,255,255,.12); color:var(--text); padding:10px 12px; border-radius:10px; outline:none; width:100%}
+      ul{list-style:none; padding:0; margin:0}
+      li{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed rgba(255,255,255,.08)}
+      .muted{color:var(--muted)}
+      progress{width:100%; height:14px}
+      .counter{font-size:48px; font-weight:900}
+      .badge{display:inline-block; padding:4px 8px; border-radius:20px; background:#13325a; color:#a8d2ff; font-weight:700}
+      .quiz-progress{width:100%; height:12px; background:rgba(255,255,255,.1); border-radius:20px; overflow:hidden; margin:15px 0 20px}
+      .quiz-bar{height:100%; background:var(--accent); transition:width 0.3s}
+      .quiz-answers label{display:block; padding:10px 12px; margin:8px 0; border-radius:10px; background:rgba(255,255,255,.05); cursor:pointer; border:2px solid transparent; transition:0.15s}
+      .quiz-answers label:hover{background:rgba(255,255,255,.08)}
+      .quiz-result{text-align:center; font-size:22px}
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo, useRef } = React;
+
+      /* ================= ZADANIE 1 ================= */
+      function Task1(){
+        const [count, setCount] = useState(0);
+
+        useEffect(() => {
+          const handleKey = (e) => {
+            if (e.key === "ArrowUp") setCount(c => c + 1);
+            if (e.key === "ArrowDown") setCount(c => Math.max(0, c - 1));
+          };
+          window.addEventListener("keydown", handleKey);
+          return () => window.removeEventListener("keydown", handleKey);
+        }, []);
+
+        return (
+          <div className="card">
+            <h2>Задание 1: Счётчик</h2>
+            <div className="counter">{count}</div>
+            <div className="row">
+              <button className="btn primary" onClick={() => setCount(count + 1)}>+1</button>
+              <button className="btn" onClick={() => setCount(c => Math.max(0, c - 1))} disabled={count === 0}>-1</button>
+              <button className="btn danger" onClick={() => setCount(0)}>Reset</button>
+            </div>
+            <div style={{ marginTop: "20px", color: "var(--ok)", fontSize: "18px", fontWeight: "bold" }}>
+              {count > 0 && count % 10 === 0 ? "🎉 Молодец!" : ""}
+            </div>
+            <div className="muted" style={{marginTop: "10px"}}>
+              Горячие клавиши: ↑ +1, ↓ -1
+            </div>
+          </div>
+        );
+      }
+
+      /* ================= ZADANIE 2 ================= */
+      function Task2(){
+        const [todos, setTodos] = useState(() => {
+          return JSON.parse(localStorage.getItem("todos") || "[]");
+        });
+        const [text, setText] = useState("");
+        const [filter, setFilter] = useState("all");
+
+        useEffect(() => {
+          localStorage.setItem("todos", JSON.stringify(todos));
+        }, [todos]);
+
+        const addTodo = () => {
+          if (text.trim() === "") return;
+          setTodos([...todos, { id: Date.now(), text: text.trim(), done: false }]);
+          setText("");
+        };
+
+        const filtered = todos.filter(t =>
+          filter === "active" ? !t.done :
+          filter === "done" ? t.done : true
+        );
+
+        const total = todos.length;
+        const completed = todos.filter(t => t.done).length;
+
+        return (
+          <div className="card">
+            <h2>Задание 2: Todo список</h2>
+            
+            <div className="row">
+              <input
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && addTodo()}
+                placeholder="Новая задача"
+                style={{flex: 1}}
+              />
+              <button className="btn primary" onClick={addTodo}>Добавить</button>
+            </div>
+
+            <div className="row" style={{marginTop: "15px"}}>
+              <button 
+                className={filter === "all" ? "btn primary" : "btn"} 
+                onClick={() => setFilter("all")}
+              >
+                Все
+              </button>
+              <button 
+                className={filter === "active" ? "btn primary" : "btn"} 
+                onClick={() => setFilter("active")}
+              >
+                Активные
+              </button>
+              <button 
+                className={filter === "done" ? "btn primary" : "btn"} 
+                onClick={() => setFilter("done")}
+              >
+                Выполненные
+              </button>
+            </div>
+
+            <p style={{margin: "15px 0"}}>
+              Всего: <span className="badge">{total}</span> | 
+              Выполнено: <span className="badge" style={{background: "var(--ok)"}}>{completed}</span>
+            </p>
+
+            <ul>
+              {filtered.map(todo => (
+                <li key={todo.id}>
+                  <input
+                    type="checkbox"
+                    checked={todo.done}
+                    onChange={() =>
+                      setTodos(
+                        todos.map(t =>
+                          t.id === todo.id ? { ...t, done: !t.done } : t
+                        )
+                      )
+                    }
+                  />
+                  <span style={{flex: 1, textDecoration: todo.done ? "line-through" : "none"}}>
+                    {todo.text}
+                  </span>
+                  <button 
+                    className="btn danger" 
+                    onClick={() => setTodos(todos.filter(t => t.id !== todo.id))}
+                    style={{padding: "6px 10px", fontSize: "12px"}}
+                  >
+                    Удалить
+                  </button>
+                </li>
+              ))}
+              {filtered.length === 0 && (
+                <li className="muted">Нет задач</li>
+              )}
+            </ul>
+          </div>
+        );
+      }
+
+    /* ================= ZADANIE 3 ================= */
+    const QUESTIONS = [
+        { q: 'Какой хук используют для локального состояния?', options: ['useList', 'useState', 'useReducerize', 'useContextOnly'], answer: 1 },
+        { q: 'Какой проп обязателен для элементов списка?', options: ['className', 'style', 'key', 'id'], answer: 2 },
+        { q: 'Где верно навешивать обработчик клика?', options: ['onclick', 'onClick', 'handleClick()', 'whenClick'], answer: 1 },
+        { q: 'Какой хук подходит для синхронизации с localStorage?', options: ['useId', 'useEffect', 'useMemo', 'useTransition'], answer: 1 },
+        { q: 'Как чаще всего рендерят список?', options: ['map()', 'forEach()', 'reduce()', 'filter()'], answer: 0 },
+    ];
+
+    function Task3() {
+        const [index, setIndex] = useState(0);
+        const [selected, setSelected] = useState(null);
+        const [score, setScore] = useState(0);
+        const [finished, setFinished] = useState(false);
+
+        const current = QUESTIONS[index];
+        const isLastQuestion = index + 1 === QUESTIONS.length;
+        const progress = (index / QUESTIONS.length) * 100 + "%";
+        const title = "Задание 3: Квиз";
+
+        const next = () => {
+            if (selected === current.answer) setScore(prev => prev + 1);
+            setFinished(isLastQuestion);
+            if (!isLastQuestion) setIndex(prev => prev + 1);
+            setSelected(null);
+        };
+
+        const restart = () => {
+            setIndex(0);
+            setSelected(null);
+            setScore(0);
+            setFinished(false);
+        };
+
+        if (finished) {
+            return (
+            <div className="card quiz-result">
+                <h2>{title}</h2>
+                <div className="counter" style={{color: score === QUESTIONS.length ? "var(--ok)" : "var(--accent)"}}>
+                {score}/{QUESTIONS.length}
+                </div>
+                <p>Ваш результат</p>
+                <button className="btn primary" onClick={restart}>
+                Сыграть ещё раз
+                </button>
+            </div>
+            );
+        }
+
+        return (
+            <div className="card">
+            <h2>{title}</h2>
+            <p>Вопрос {index + 1} / {QUESTIONS.length}</p>
+
+            <div className="quiz-progress">
+                <div className="quiz-bar" style={{ width: progress }} />
+            </div>
+
+            <h3>{current.q}</h3>
+
+            <div className="quiz-answers">
+                {current.options.map((option, i) => (
+                <label key={i}>
+                    <input
+                    type="radio"
+                    name="answer"
+                    checked={selected === i}
+                    onChange={() => setSelected(i)}
+                    />
+                    {option}
+                </label>
+                ))}
+            </div>
+
+            <button className="btn primary" disabled={selected === null} onClick={next}>
+                {isLastQuestion ? "Завершить" : "Далее"}
+            </button>
+            </div>
+        );
+        }
+
+      function App(){
+        return (
+          <div className="container">
+            <div className="title">React.js Практикум: 3 задания (всё в браузере)</div>
+            <div className="grid">
+              <Task1 />
+              <Task2 />
+              <Task3 />
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App/>);
+    </script>
+  </body>
+</html>
